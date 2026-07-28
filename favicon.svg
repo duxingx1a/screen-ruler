@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 直角三角尺 直角在左下 -->
+  <polygon points="450,450 62,450 62,82" fill="none" stroke="#3b82f6" stroke-width="30" stroke-linejoin="round"/>
+  <!-- 底部刻度 -->
+  <line x1="124" y1="450" x2="388" y2="450" stroke="#3b82f6" stroke-width="20" stroke-linecap="round"/>
+  <line x1="124" y1="398" x2="338" y2="398" stroke="#3b82f6" stroke-width="20" stroke-linecap="round"/>
+  <line x1="124" y1="346" x2="288" y2="346" stroke="#3b82f6" stroke-width="20" stroke-linecap="round"/>
+  <line x1="124" y1="294" x2="238" y2="294" stroke="#3b82f6" stroke-width="20" stroke-linecap="round"/>
+</svg>

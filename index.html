@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>屏幕尺子 - 真实尺寸可视化 | Screen Ruler</title>
+<meta name="description" content="想知道几寸是多大？随手拿张身份证，校准屏幕后就能看到真实尺寸。支持手机、平板、显示器等常见设备，1:1 实物大小预览。">
+<meta name="keywords" content="屏幕尺子,真实比例,屏幕校准,PPI计算,实物大小,尺寸对比">
+<meta name="author" content="duxingx1a">
+<meta name="robots" content="index, follow">
+
+<!-- Open Graph -->
+<meta property="og:title" content="屏幕尺子 - 真实尺寸可视化">
+<meta property="og:description" content="想知道几寸是多大？随手拿个参照物校准屏幕，就能看到任意设备的真实尺寸。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ydl66.top/screen-ref/">
+<meta property="og:image" content="https://ydl66.top/screen-ref/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:site_name" content="屏幕尺子">
+<meta property="og:locale" content="zh_CN">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="屏幕尺子 - 真实尺寸可视化">
+<meta name="twitter:description" content="想知道几寸是多大？随手拿个参照物校准屏幕，就能看到任意设备的真实尺寸。">
+<meta name="twitter:image" content="https://ydl66.top/screen-ref/og-image.png">
+
+<!-- Canonical -->
+<link rel="canonical" href="https://ydl66.top/screen-ref/">
+
+<!-- Favicon (直角三角尺 📐，透明底) -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3C!--直角三角尺 直角在左下--%3E%3Cpolygon points='88,88 12,88 12,16' fill='none' stroke='%233b82f6' stroke-width='6' stroke-linejoin='round'/%3E%3C!--底部刻度--%3E%3Cline x1='24' y1='88' x2='76' y2='88' stroke='%233b82f6' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='24' y1='78' x2='66' y2='78' stroke='%233b82f6' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='24' y1='68' x2='56' y2='68' stroke='%233b82f6' stroke-width='4' stroke-linecap='round'/%3E%3Cline x1='24' y1='58' x2='46' y2='58' stroke='%233b82f6' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f5f6f8;
+  --card-bg: #ffffff;
+  --text: #1a1a2e;
+  --text-secondary: #6b7280;
+  --accent: #3b82f6;
+  --accent-light: #eff6ff;
+  --ref-color: #f59e0b;
+  --ref-bg: #fffbeb;
+  --target-color: #3b82f6;
+  --target-bg: #eff6ff;
+  --border: #e5e7eb;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,.08);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* 顶部标题栏 */
+.header {
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.header h1 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.3px;
+}
+.header .info-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.info-tag {
+  background: #f3f4f6;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.info-tag strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* 主布局 */
+.main-layout {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 12px;
+  padding: 12px 16px;
+  height: calc(100vh - 52px);
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  .main-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: auto;
+  }
+}
+
+/* 卡片 */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+.card-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 8px;
+}
+
+/* 左侧面板滚动 */
+.left-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+  max-height: 100%;
+}
+
+/* 滑动条+输入组合 */
+.slider-group { margin-bottom: 0; }
+.slider-group label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.slider-group label .val {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.slider-group label .unit {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #e5e7eb;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+
+/* 提示文字 */
+.hint {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+/* 预设按钮组 */
+.preset-group { margin-bottom: 6px; }
+.preset-group .label {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: var(--text-secondary);
+}
+.preset-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.preset-btn {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card-bg);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.preset-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+.preset-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+/* 自定义输入 */
+.input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.input-row input {
+  width: 80px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  text-align: center;
+  font-family: inherit;
+}
+.input-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+.input-row .sep { color: var(--text-secondary); font-size: 12px; }
+.input-row .unit-label { font-size: 12px; color: var(--text-secondary); }
+
+/* 选择框 */
+.select-wrap select {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--card-bg);
+  font-family: inherit;
+  cursor: pointer;
+}
+.select-wrap select:focus { outline: none; border-color: var(--accent); }
+
+/* 计算结果展示 */
+.calc-result {
+  background: #f9fafb;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.calc-result .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+.calc-result .row .label { color: var(--text-secondary); }
+
+/* 分隔线 */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 16px 0;
+}
+
+/* 预览区 */
+.preview-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.preview-toolbar .zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.preview-toolbar .zoom-group button {
+  width: 24px; height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card-bg);
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.preview-toolbar .zoom-group button:hover { background: #f3f4f6; }
+.preview-toolbar .zoom-val {
+  font-weight: 600;
+  min-width: 48px;
+  text-align: center;
+}
+
+.preview-canvas {
+  background: #e9eaed;
+  border-radius: var(--radius-sm);
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  border: 1px dashed #d1d5db;
+  min-height: 0;
+}
+.preview-inner {
+  position: relative;
+  transform-origin: 0 0;
+  padding: 40px;
+  display: flex;
+  gap: 60px;
+  align-items: flex-start;
+  min-width: max-content;
+  min-height: max-content;
+}
+
+/* 矩形块 */
+.size-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.size-block .block-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.size-block .block-rect {
+  border: 3px solid;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all .2s;
+}
+.size-block.ref .block-rect { border-color: var(--ref-color); background: rgba(245,158,11,.08); }
+.size-block.target .block-rect { border-color: var(--target-color); background: rgba(59,130,246,.08); }
+.block-rect .inner-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+}
+.size-block.ref .inner-label { color: var(--ref-color); }
+.size-block.target .inner-label { color: var(--target-color); }
+.block-rect .diagonal-line {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+}
+.block-rect .diagonal-line svg {
+  width: 100%; height: 100%;
+}
+.block-dims {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* 硬币圆形 */
+.coin-circle {
+  border-radius: 50% !important;
+}
+
+/* 响应式 */
+@media (max-width: 600px) {
+  .header { padding: 8px 12px; }
+  .header h1 { font-size: 15px; }
+  .main-layout { padding: 8px; }
+  .card { padding: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📐 屏幕尺子 — 真实尺寸可视化</h1>
+  <div class="info-tags" id="infoTags">
+    <span class="info-tag">分辨率：<strong id="infoRes">--</strong></span>
+    <span class="info-tag">缩放：<strong id="infoDpr">--</strong></span>
+    <span class="info-tag">PPI：<strong id="infoPpi">--</strong></span>
+  </div>
+</div>
+
+<div class="main-layout">
+  <!-- 左侧控制面板 -->
+  <div class="left-panel">
+    <!-- 屏幕尺寸 -->
+    <div class="card">
+      <div class="card-title">🖥️ 屏幕物理尺寸</div>
+      <div class="slider-group">
+        <label>
+          <span>对角线尺寸</span>
+          <span><span class="val" id="diagVal">15.6</span> <span class="unit">英寸</span></span>
+        </label>
+        <div class="slider-input-row">
+          <input type="range" id="diagSlider" min="4" max="85" value="15.6" step="0.1">
+          <input type="number" id="diagInput" value="15.6" step="0.1" min="4" max="85" class="diag-input">
+          <span class="inch-label">英寸</span>
+        </div>
+        <div class="hint">💡 拖拽滑动条或直接输入数值，直到参照物矩形与实物大小一致</div>
+      </div>
+    </div>
+
+    <!-- 参照物 -->
+    <div class="card">
+      <div class="card-title">📌 参照物（已知实际大小）</div>
+      <div class="preset-group">
+        <div class="label">预设</div>
+        <div class="preset-btns" id="refPresets"></div>
+      </div>
+      <div class="input-row">
+        <input type="number" id="refW" value="85.6" step="0.1" min="1" placeholder="宽 mm"> <span class="sep">×</span>
+        <input type="number" id="refH" value="54" step="0.1" min="1" placeholder="高 mm"> <span class="unit-label">mm</span>
+        <button id="refShapeBtn" class="preset-btn" style="margin-left:auto;" title="切换矩形/圆形">🔲 矩形</button>
+      </div>
+      <div class="calc-result" id="refCalcResult"></div>
+    </div>
+
+    <!-- 目标尺寸 -->
+    <div class="card">
+      <div class="card-title">🎯 目标尺寸（你想知道的大小）</div>
+      <div class="preset-group">
+        <div class="label">预设</div>
+        <div class="preset-btns" id="targetPresets"></div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;">
+        <select id="targetRatio" style="padding:6px 6px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--card-bg);font-family:inherit;cursor:pointer;flex:1;min-width:70px;">
+          <option value="16:9">16:9</option>
+          <option value="16:10" selected>16:10</option>
+          <option value="4:3">4:3</option>
+          <option value="3:2">3:2</option>
+          <option value="19.5:9">19.5:9</option>
+          <option value="21:9">21:9</option>
+          <option value="1:1">1:1</option>
+        </select>
+        <input type="number" id="targetDiag" value="7" step="0.1" min="0.5" style="width:66px;padding:6px 6px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;text-align:center;font-family:inherit;" placeholder="英寸">
+        <span style="font-size:12px;color:var(--text-secondary);">英寸</span>
+      </div>
+      <div class="input-row" style="margin-bottom:6px;">
+        <span class="sep" style="margin-right:2px;">或自定义</span>
+        <input type="number" id="targetW" step="0.1" min="1" placeholder="宽 mm" style="width:66px;padding:6px 6px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;text-align:center;font-family:inherit;">
+        <span class="sep">×</span>
+        <input type="number" id="targetH" step="0.1" min="1" placeholder="高 mm" style="width:66px;padding:6px 6px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;text-align:center;font-family:inherit;">
+        <span class="unit-label">mm</span>
+      </div>
+      <div class="calc-result" id="targetCalcResult"></div>
+    </div>
+  </div>
+
+  <!-- 右侧预览区 -->
+  <div class="card preview-card">
+    <div class="preview-toolbar">
+      <div class="card-title" style="margin-bottom:0;">👁️ 真实比例预览</div>
+      <div class="zoom-group">
+        <button id="zoomOut" title="缩小">−</button>
+        <span class="zoom-val" id="zoomVal">100%</span>
+        <button id="zoomIn" title="放大">+</button>
+        <button id="zoomReset" style="width:auto;padding:0 8px;font-size:11px;height:24px;">1:1</button>
+      </div>
+    </div>
+    <div class="preview-canvas" id="previewCanvas">
+      <div class="preview-inner" id="previewInner"></div>
+    </div>
+    <div class="hint" style="margin-top:6px;flex-shrink:0;">📏 请用真实尺子测量屏幕上的参照物矩形，如与实物一致则校准完成</div>
+  </div>
+</div>
+
+<script>
+// ============ 预设数据 ============
+const REF_PRESETS = [
+  { name: '身份证', w: 85.6, h: 53.98 },
+  { name: 'A4 纸', w: 210, h: 297 },
+  { name: '1 元硬币', w: 25, h: 25, round: true },
+  { name: 'iPhone 16 Pro', w: 149.6, h: 71.5 },
+  { name: '护照', w: 125, h: 88 },
+];
+
+const TARGET_PRESETS = [
+  { name: '6.7" 手机', diag: 6.7, ratio: '19.5:9' },
+  { name: '7" 平板', diag: 7, ratio: '16:10' },
+  { name: '8" 平板', diag: 8, ratio: '16:10' },
+  { name: '11" iPad', diag: 11, ratio: '4:3' },
+  { name: '14" 笔记本', diag: 14, ratio: '16:10' },
+  { name: '24" 显示器', diag: 24, ratio: '16:9' },
+  { name: '32" 显示器', diag: 32, ratio: '16:9' },
+];
+
+// ============ 全局状态 ============
+const state = {
+  screenW: screen.width,
+  screenH: screen.height,
+  dpr: window.devicePixelRatio,
+  diagInch: 15.6,
+  refW: 85.6,
+  refH: 53.98,
+  refRound: false,
+  targetW: null,
+  targetH: null,
+  zoom: 1,
+};
+
+// ============ DOM 引用 ============
+const $ = id => document.getElementById(id);
+const diagSlider = $('diagSlider');
+const diagInput = $('diagInput');
+const diagVal = $('diagVal');
+const refWInput = $('refW');
+const refHInput = $('refH');
+const targetDiagInput = $('targetDiag');
+const targetRatioSelect = $('targetRatio');
+const targetWInput = $('targetW');
+const targetHInput = $('targetH');
+const refShapeBtn = $('refShapeBtn');
+const previewInner = $('previewInner');
+const previewCanvas = $('previewCanvas');
+const zoomVal = $('zoomVal');
+
+// ============ 工具函数 ============
+function calcPpi() {
+  const cssDiag = Math.sqrt(state.screenW ** 2 + state.screenH ** 2);
+  return cssDiag / state.diagInch;
+}
+
+function mmToCssPx(mm) {
+  const ppi = calcPpi();
+  return (mm / 25.4) * ppi;
+}
+
+function diagAndRatioToMM(diagInch, ratioStr) {
+  const [rw, rh] = ratioStr.split(':').map(Number);
+  const diagRatio = Math.sqrt(rw ** 2 + rh ** 2);
+  const wInch = (diagInch * rw) / diagRatio;
+  const hInch = (diagInch * rh) / diagRatio;
+  return { w: wInch * 25.4, h: hInch * 25.4 };
+}
+
+function guessDefaultDiag() {
+  const w = state.screenW;
+  if (w < 500) return 6;
+  if (w < 1024) return 10;
+  if (w < 1440) return 14;
+  if (w < 1920) return 15.6;
+  if (w < 2560) return 24;
+  return 27;
+}
+
+// ============ 渲染函数 ============
+function renderAll() {
+  updateInfoTags();
+  updateSliderDisplay();
+  updateRefCalcResult();
+  updateTargetFromDiag();
+  updateTargetCalcResult();
+  renderPreview();
+}
+
+function updateInfoTags() {
+  const ppi = calcPpi();
+  $('infoRes').textContent = `${state.screenW} × ${state.screenH}`;
+  $('infoDpr').textContent = `${Math.round(state.dpr * 100)}%`;
+  $('infoPpi').textContent = `${Math.round(ppi)} PPI`;
+}
+
+function updateSliderDisplay() {
+  diagVal.textContent = state.diagInch;
+  diagInput.value = state.diagInch;
+}
+
+function updateRefCalcResult() {
+  const ppi = calcPpi();
+  const pxW = mmToCssPx(state.refW);
+  const pxH = mmToCssPx(state.refH);
+  $('refCalcResult').innerHTML = `
+    <div class="row"><span class="label">实际尺寸</span><span>${state.refW.toFixed(1)} × ${state.refH.toFixed(1)} mm</span></div>
+    <div class="row"><span class="label">屏幕像素</span><span>${Math.round(pxW)} × ${Math.round(pxH)} px</span></div>
+  `;
+}
+
+function updateTargetFromDiag() {
+  if (targetWInput.value || targetHInput.value) return;
+  const diag = parseFloat(targetDiagInput.value) || 7;
+  const ratio = targetRatioSelect.value;
+  const mm = diagAndRatioToMM(diag, ratio);
+  state.targetW = mm.w;
+  state.targetH = mm.h;
+}
+
+function updateTargetCalcResult() {
+  const ppi = calcPpi();
+  const pxW = mmToCssPx(state.targetW || 0);
+  const pxH = mmToCssPx(state.targetH || 0);
+  $('targetCalcResult').innerHTML = `
+    <div class="row"><span class="label">实际尺寸</span><span>${(state.targetW||0).toFixed(1)} × ${(state.targetH||0).toFixed(1)} mm</span></div>
+    <div class="row"><span class="label">屏幕像素</span><span>${Math.round(pxW)} × ${Math.round(pxH)} px</span></div>
+  `;
+}
+
+function renderPreview() {
+  const ppi = calcPpi();
+  const refPxW = mmToCssPx(state.refW) * state.zoom;
+  const refPxH = mmToCssPx(state.refH) * state.zoom;
+  const targetPxW = mmToCssPx(state.targetW) * state.zoom;
+  const targetPxH = mmToCssPx(state.targetH) * state.zoom;
+
+  const refRoundClass = state.refRound ? ' coin-circle' : '';
+  const roundStyle = state.refRound ? 'border-radius:50%;' : '';
+
+  // 对角线 SVG
+  const makeDiagSvg = (w, h) => {
+    return `<svg viewBox="0 0 ${w} ${h}" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;">
+      <line x1="0" y1="0" x2="${w}" y2="${h}" stroke="#d1d5db" stroke-width="1" stroke-dasharray="6,4"/>
+    </svg>`;
+  };
+
+  previewInner.innerHTML = `
+    <div class="size-block ref">
+      <div class="block-label">📌 参照物</div>
+      <div class="block-rect${refRoundClass}" style="width:${refPxW}px;height:${refPxH}px;${roundStyle}">
+        <span class="inner-label">${state.refRound ? '⌀ ' + state.refW.toFixed(1) + ' mm' : state.refW.toFixed(1) + '×' + state.refH.toFixed(1) + ' mm'}</span>
+        ${state.refRound ? '' : makeDiagSvg(refPxW, refPxH)}
+      </div>
+      <div class="block-dims">${Math.round(refPxW / state.zoom)}×${Math.round(refPxH / state.zoom)} px (屏幕)</div>
+    </div>
+    <div class="size-block target">
+      <div class="block-label">🎯 目标尺寸</div>
+      <div class="block-rect" style="width:${targetPxW}px;height:${targetPxH}px;">
+        <span class="inner-label">${(state.targetW||0).toFixed(1)}×${(state.targetH||0).toFixed(1)} mm</span>
+        ${makeDiagSvg(targetPxW, targetPxH)}
+      </div>
+      <div class="block-dims">${Math.round(targetPxW / state.zoom)}×${Math.round(targetPxH / state.zoom)} px (屏幕)</div>
+    </div>
+  `;
+
+  previewInner.style.transform = `scale(${state.zoom})`;
+  zoomVal.textContent = Math.round(state.zoom * 100) + '%';
+}
+
+// ============ 事件处理 ============
+// 滑动条 ↔ 输入框 双向绑定
+diagSlider.addEventListener('input', () => {
+  state.diagInch = parseFloat(diagSlider.value);
+  diagInput.value = state.diagInch;
+  renderAll();
+});
+
+diagInput.addEventListener('input', () => {
+  const v = parseFloat(diagInput.value);
+  if (!isNaN(v) && v >= 4 && v <= 85) {
+    state.diagInch = v;
+    diagSlider.value = v;
+    renderAll();
+  }
+});
+
+diagInput.addEventListener('change', () => {
+  let v = parseFloat(diagInput.value);
+  if (isNaN(v) || v < 4) v = 4;
+  if (v > 85) v = 85;
+  state.diagInch = v;
+  diagInput.value = v;
+  diagSlider.value = v;
+  renderAll();
+});
+
+refWInput.addEventListener('input', () => {
+  state.refW = parseFloat(refWInput.value) || 0;
+  clearRefPresetActive();
+  renderAll();
+});
+
+refHInput.addEventListener('input', () => {
+  state.refH = parseFloat(refHInput.value) || 0;
+  clearRefPresetActive();
+  renderAll();
+});
+
+targetDiagInput.addEventListener('input', () => {
+  targetWInput.value = '';
+  targetHInput.value = '';
+  updateTargetFromDiag();
+  renderAll();
+});
+
+targetRatioSelect.addEventListener('change', () => {
+  targetWInput.value = '';
+  targetHInput.value = '';
+  updateTargetFromDiag();
+  renderAll();
+});
+
+targetWInput.addEventListener('input', () => {
+  state.targetW = parseFloat(targetWInput.value) || 0;
+  clearTargetPresetActive();
+  renderAll();
+});
+
+targetHInput.addEventListener('input', () => {
+  state.targetH = parseFloat(targetHInput.value) || 0;
+  clearTargetPresetActive();
+  renderAll();
+});
+
+// 缩放
+$('zoomIn').addEventListener('click', () => {
+  state.zoom = Math.min(3, state.zoom + 0.1);
+  renderAll();
+});
+$('zoomOut').addEventListener('click', () => {
+  state.zoom = Math.max(0.1, state.zoom - 0.1);
+  renderAll();
+});
+$('zoomReset').addEventListener('click', () => {
+  state.zoom = 1;
+  renderAll();
+});
+
+// 参照物形状切换
+refShapeBtn.addEventListener('click', () => {
+  state.refRound = !state.refRound;
+  clearRefPresetActive();
+  updateShapeBtn();
+  renderAll();
+});
+
+// 参照物预设按钮
+function buildRefPresets() {
+  const container = $('refPresets');
+  REF_PRESETS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.textContent = p.name;
+    btn.dataset.index = i;
+    btn.addEventListener('click', () => {
+      state.refW = p.w;
+      state.refH = p.h;
+      state.refRound = !!p.round;
+      refWInput.value = p.w;
+      refHInput.value = p.h;
+      document.querySelectorAll('#refPresets .preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateShapeBtn();
+      renderAll();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function clearRefPresetActive() {
+  document.querySelectorAll('#refPresets .preset-btn').forEach(b => b.classList.remove('active'));
+}
+
+function updateShapeBtn() {
+  refShapeBtn.textContent = state.refRound ? '⭕ 圆形' : '🔲 矩形';
+}
+
+// 目标预设按钮
+function buildTargetPresets() {
+  const container = $('targetPresets');
+  TARGET_PRESETS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.textContent = p.name;
+    btn.dataset.index = i;
+    btn.addEventListener('click', () => {
+      targetDiagInput.value = p.diag;
+      targetRatioSelect.value = p.ratio;
+      targetWInput.value = '';
+      targetHInput.value = '';
+      document.querySelectorAll('#targetPresets .preset-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      updateTargetFromDiag();
+      renderAll();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function clearTargetPresetActive() {
+  document.querySelectorAll('#targetPresets .preset-btn').forEach(b => b.classList.remove('active'));
+}
+
+// ============ 初始化 ============
+function init() {
+  state.diagInch = guessDefaultDiag();
+  diagSlider.value = state.diagInch;
+  diagInput.value = state.diagInch;
+  updateTargetFromDiag();
+  buildRefPresets();
+  buildTargetPresets();
+  // 默认选中第一个参照物（身份证）
+  const firstRefBtn = document.querySelector('#refPresets .preset-btn');
+  if (firstRefBtn) firstRefBtn.click();
+  renderAll();
+}
+
+// 监听屏幕变化
+window.addEventListener('resize', () => {
+  state.screenW = screen.width;
+  state.screenH = screen.height;
+  state.dpr = window.devicePixelRatio;
+  renderAll();
+});
+
+init();
+</script>
+</body>
+</html>
